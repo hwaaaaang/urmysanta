@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#020711"><title>2026 MERRY CHRISTMAS</title>
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:#020711;color:#a1bad2;overflow:hidden}body{font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}main{width:100%;height:100%;display:grid;place-items:center;position:relative;isolation:isolate;background:radial-gradient(ellipse at 49% 55%,#081e22 0%,#040e1b 38%,#020711 75%)}canvas{display:block;width:100%;height:100%;position:absolute;inset:0}main:after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0px,transparent 3px,#00000015 4px);z-index:1}
+[hidden]{display:none!important}#openGift{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);background:transparent;border:0;border-radius:12px;padding:0;touch-action:manipulation}#openGift:hover{background:transparent;border:0}#openGift:focus-visible{outline:1px dashed #fce0a0;outline-offset:5px}#volume{width:66px;accent-color:#d3b974;cursor:pointer}#sound[aria-pressed="true"]{color:#566a81}nav{align-items:center;position:absolute;z-index:2;bottom:max(14px,env(safe-area-inset-bottom));right:18px;display:flex;gap:8px}button{background:#030d19a0;color:#89a3b8;border:1px solid #21384a;border-radius:4px;padding:7px 10px;font:12px inherit;font-family:inherit;cursor:pointer}button:hover,button:focus-visible{color:#f5e5a7;border-color:#bca66b}button:focus-visible{outline:2px solid #cbb875;outline-offset:2px} @media(max-width:550px){nav{right:10px;bottom:max(9px,env(safe-area-inset-bottom))}button{padding:6px 8px;font-size:11px}}
+</style></head><body><main aria-label="회전하는 ASCII 크리스마스 트리와 눈"><canvas id="scene" role="img" aria-label="2026 MERRY CHRISTMAS"></canvas><button id="openGift" aria-label="크리스마스 선물 열기"></button><!-- 같은 폴더에 재생 권한이 있는 music.mp3 파일을 넣으세요. -->
+<audio id="bgm" src="./music.mp3" preload="none" loop></audio><nav hidden aria-label="Animation controls"><button id="sound" aria-label="Mute music" aria-pressed="false" title="음악 음소거">♪</button><input id="volume" aria-label="음악 볼륨" title="음악 볼륨" type="range" min="0" max="100" value="65"><button id="toggle" aria-label="Pause animation">Ⅱ</button><button id="restart" aria-label="Replay animation">↻</button></nav></main>
+<script>
+'use strict';
+const canvas=document.querySelector('#scene'),ctx=canvas.getContext('2d',{alpha:true}),openGift=document.querySelector('#openGift'),nav=document.querySelector('nav');
+const TAU=2*Math.PI, FLIGHT=2.65, RATE=1.5, BUILD_END=15.6, GROW_DURATION=(BUILD_END-.6)/RATE, WORD='MERRYCHRISTMAS', clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)), mix=(a,b,t)=>a+(b-a)*t, ease=t=>{t=clamp(t);return t*t*(3-2*t)}, hash=(n)=>{const v=Math.sin(n*127.1+311.7)*43758.5453123;return v-Math.floor(v)}, rgb=(r,g,b)=>'rgb('+Math.round(r)+','+Math.round(g)+','+Math.round(b)+')';
+let W,H,C,R,cw,ch,ox,oy,cx,base,S,DPR,grid,depth, mobile;
+function resize(){DPR=Math.min(devicePixelRatio||1,2); W=canvas.clientWidth;H=canvas.clientHeight;canvas.width=Math.round(W*DPR);canvas.height=Math.round(H*DPR);ctx.setTransform(DPR,0,0,DPR,0,0);mobile=W/H<.85;ch=Math.max(5.2,Math.min(H/61,W/(mobile?50:83)/.60));cw=ch*.60;C=Math.floor(W/cw);R=Math.floor(H/ch);ox=(W-C*cw)/2;oy=(H-R*ch)/2;cx=(C-1)/2;base=R*.735;S=Math.min(1.03,(R*.60)/39,(C*.83)/64);grid=new Array(C*R);depth=new Float32Array(C*R);ctx.font='bold '+(ch*.96)+'px ui-monospace, SFMono-Regular, Consolas, Liberation Mono, monospace';ctx.textAlign='center';ctx.textBaseline='middle';openGift.style.width=Math.min(W*.82,cw*39)+'px';openGift.style.height=Math.min(H*.62,ch*22)+'px';}
+window.addEventListener('resize',resize);resize();
+function put(x,y,z,c,col,glow=0,alpha=1){x=Math.round(x);y=Math.round(y);if(x<0||x>=C||y<0||y>=R||alpha<=0)return;let i=y*C+x;if(z<depth[i])return;depth[i]=z;grid[i]={c,col,glow,alpha};}
+let rot=0;
+function project(x,y,z){return [cx+x*S*1.53,base-y*S+z*S*.235,z]}
+function world(x,y,z){let a=rot;return [x*Math.cos(a)-z*Math.sin(a),y,x*Math.sin(a)+z*Math.cos(a)];}
+function dot(x,y,z,c,col,glow=0,alpha=1){const p=project(x,y,z);put(p[0],p[1],p[2],c,col,glow,alpha)}
+const green=[[5,42,24],[7,86,42],[17,139,61],[45,184,75],[104,224,110],[183,247,152]];
+function shade(light){const k=clamp(light)*5,i=Math.min(4,Math.floor(k)),t=k-i;return rgb(...green[i].map((v,j)=>mix(v,green[i+1][j],t)))}
+const tiers=[{y:1.5,h:13,r:18.5,top:7},{y:13.5,h:11.9,r:13.7,top:4.3},{y:24.5,h:12,r:9.2,top:.12}];
+// A flared skirt is narrow near the top, then opens rapidly into a scalloped hem.
+function skirtRadius(o,q,a,j){let f=Math.pow(1-clamp(q),1.65);return (o.top+(o.r-o.top)*f)*(1+.065*Math.cos(6*a+j*1.27)*Math.pow(1-q,3));}
+function skirtWave(q,a,j){return 1.32*Math.cos(6*a+j*1.27)*Math.pow(1-clamp(q),4);}
+const tree=[];
+for(let j=0;j<tiers.length;j++){let o=tiers[j];for(let v=0;v<=o.h+.001;v+=.33){let q=v/o.h,r=skirtRadius(o,q,0,j),n=Math.max(10,Math.ceil(TAU*r*2.5));for(let k=0;k<n;k++){let a=k/n*TAU,id=tree.length,rr=skirtRadius(o,q,a,j);tree.push({x:rr*Math.cos(a),y:o.y+v+skirtWave(q,a,j),z:rr*Math.sin(a),a,j,v,q,id,snow:v<.77+(hash(k+j*199)>.82?.3:0)});}}}
+function radius(y,a=0){for(let j=2;j>=0;j--){let o=tiers[j];if(y>=o.y+skirtWave(0,a,j)||j===0){let q=clamp((y-o.y)/o.h);for(let k=0;k<3;k++)q=clamp((y-o.y-skirtWave(q,a,j))/o.h);return Math.max(.15,skirtRadius(o,q,a,j));}}return 18.5}
+function treeDraw(t,fade){for(let p of tree){let start=1.2+4.35*(p.y-1.5)/35+hash(Math.floor(p.id/2))*.30;if(t<start)continue;let age=t-start, b=ease(age/.42), y=p.y-(1-b)*1.4;let a=p.a+rot,x=Math.cos(a)*Math.hypot(p.x,p.z),z=Math.sin(a)*Math.hypot(p.x,p.z);
+let lit=clamp(.48+.43*(-Math.cos(a)*.75+Math.sin(a)*.66)+p.q*.11+(hash(p.id)*.12-.06));let band=p.q>.75&&p.j!==2;let col=p.snow?rgb(155+lit*92,192+lit*58,204+lit*51):shade(band?lit*.52:lit);if(age<.36)col=age<.15?'#f6fff3':rgb(mix(236,68,b),mix(255,192,b),mix(245,86,b));
+dot(x,y,z,WORD[(Math.floor(p.a*13)+Math.floor(p.y*1.55)*3+p.j*4+WORD.length*4)%WORD.length],col,p.snow?3:(age<.35?8:1.1),fade*b);
+}}
+function trunk(t,fade){if(t<.6)return;let grow=ease((t-.6)/.78);for(let y=-6.6;y<=8.8*grow-6.6;y+=.31){for(let i=0;i<44;i++){let a=i/44*TAU+rot;let light=clamp(.45-.41*Math.cos(a)+.1*Math.sin(a));dot(Math.cos(a)*2.15,y,Math.sin(a)*2.15,'|#H'[i%3],rgb(70+light*100,31+light*61,17+light*30),1,fade);}}}
+function floorDraw(t){const a=ease(t/1.05);for(let y=Math.max(0,Math.floor(base+4*S));y<R;y++){let p=(y-base)/(R-base), spacing=Math.max(2,Math.floor(mix(3,17,p*p)));for(let x=0;x<C;x++){let xx=x-cx,rad=Math.abs(xx)/(C/2), horizon=(y-base);let line= Math.abs((xx/(horizon+6))*7-Math.round((xx/(horizon+6))*7))<.11; let horizontal=(Math.floor(y+Math.pow(horizon,.62)*2)%spacing===0);let noise=hash(x+997*y);if((line||horizontal||noise>.79)&&noise>.10){let lum=clamp((1-rad*.8)*(.3+.7*p));put(x,y,-90,'._:-+|'[line?5:horizontal?4:Math.floor(noise*3)],rgb(7+lum*19,32+lum*55,65+lum*96),0,a*(.25+.62*p));}}}}
+const lights=Array.from({length:176},(_,i)=>{let y=2.2+33*(i/175);return {y,a:i/175*TAU*6.2,i}});
+const ornaments=Array.from({length:34},(_,i)=>{let y=3.6+(i/33)*30, a=i*2.39996+.44;return {y,a,i}});
+function decor(t,fade){const n=Math.floor(clamp((t-6)/4)*176);
+for(let i=0;i<n;i++){let p=lights[i],a=p.a+rot,r=radius(p.y,p.a)+.85,z=Math.sin(a)*r,x=Math.cos(a)*r,tw=.82+.18*Math.sin(t*5+i*2.1);if(i>0){let prev=lights[i-1];if(Math.abs(radius(p.y,p.a)-radius(prev.y,prev.a))<3){let a2=(p.a+prev.a)/2+rot,yy=(p.y+prev.y)/2,rr=radius(yy,(p.a+prev.a)/2)+.72;dot(Math.cos(a2)*rr,yy,Math.sin(a2)*rr,'.','#fff0bd',5,fade*.95);}}
+dot(x,p.y,z,'*',rgb(255,237+tw*17,195+tw*55),10+tw*5,fade);
+}
+for(let p of ornaments){let st=6.15+3.68*p.i/33;if(t<st)continue;let a=p.a+rot,r=radius(p.y,p.a)+.95,x=Math.cos(a)*r,z=Math.sin(a)*r,red=p.i%3!==0,b=ease((t-st)/.23);dot(x,p.y+.58,z+.1,'+','#f4d58a',3,fade*b);dot(x,p.y,z+.28,'@',red?'#ff424f':'#ffce57',5,fade*b);dot(x-.34,p.y+.25,z+.35,'o',red?'#ff99a0':'#fff1ba',3,fade*b);}
+}
+function star(t,fade){
+ if(t<10.2)return;let p=project(0,38.7,0),b=ease((t-10.2)/.42),pulse=.85+.15*Math.sin(t*4);
+ // A cell-aligned five-point silhouette, symmetric even at low resolution.
+ const pattern=['       *       ','      ***      ','     *****     ','***************','  ***********  ','    *******    ','   **** ****   ','   ***   ***   ','  **       **  '];
+ for(let y=0;y<pattern.length;y++)for(let x=0;x<15;x++)if(pattern[y][x]!==' '){
+  let core=Math.hypot((x-7)*.6,y-4)<1.6;
+  put(p[0]+x-7,p[1]+y-4,60,core?'#':'*',core?'#fffdf3':'#ffe18a',10+pulse*4,b*fade);
+ }
+ const rays=[[0,-5],[-11,0],[11,0],[-8,-5],[8,-5],[-8,5],[8,5]];
+ for(let [dx,dy] of rays)for(let i=0;i<3;i++){let f=(.82+i*.20)*b;if(p[1]+dy*f>=1)put(p[0]+dx*f,p[1]+dy*f,59,i===2?'.':dx===0?'|':dy===0?'-':dx*dy>0?'\\':'/','#ffedb8',5,fade*b*(.56-i*.12));}
+}
+const presents=[{x:-13,z:5,w:5.8,h:3.9,d:4.6,c:[198,37,59],r:[255,214,106]},{x:11,z:8,w:5,h:5.4,d:4.8,c:[42,100,210],r:[223,237,255]},{x:2,z:-13,w:6,h:4.5,d:4.9,c:[211,227,241],r:[208,39,69]},{x:-4,z:13,w:3.6,h:2.9,d:3.7,c:[177,32,56],r:[240,239,255]}];
+function giftDraw(t,fade){for(let i=0;i<4;i++){let g=presents[i],st=10.6+i*.5;if(t<st)continue;let b=ease((t-st)/.42),bot=-6.65,hh=g.h*b;let f=(x,y,z,face,rib,char)=>{let p=world(g.x+x,bot+y,g.z+z),light=face===4?.99:clamp(.69+.26*Math.cos(rot+(face===0?0:face===1?Math.PI:face===2?Math.PI/2:-Math.PI/2)));let color=rib?g.r:g.c;dot(...p,char,rgb(...color.map(v=>v*light)),rib?2.4:1.1,b*fade);};for(let a=-g.w/2;a<=g.w/2+.01;a+=.31){for(let y=0;y<=hh;y+=.31){for(let side of [-1,1])f(a,y,side*g.d/2,side===1?0:1,Math.abs(a)<.55||Math.abs(y-hh*.78)<.20,Math.abs(a)<.55?'|':'#');}}for(let z=-g.d/2;z<=g.d/2+.01;z+=.30){for(let y=0;y<=hh;y+=.31)for(let side of [-1,1])f(side*g.w/2,y,z,side===1?2:3,Math.abs(z)<.55||Math.abs(y-hh*.78)<.20,Math.abs(z)<.55?'|':'#');for(let x=-g.w/2;x<=g.w/2;x+=.32)f(x,hh,z,4,Math.abs(x)<.55||Math.abs(z)<.55,'=');}
+for(let q=0;q<=TAU;q+=.12){for(let side of [-1,1])f(side*(.72+.72*Math.cos(q)),hh+.20+.70*Math.abs(Math.sin(q)),.05,4,true,'@');}f(0,hh+.48,0,4,true,'*');}}
+const snow=Array.from({length:245},(_,i)=>({i, x:hash(i*5+4),y:hash(i*5+1),layer:i<125?0:i<211?1:2,speed:hash(i*5+2),phase:hash(i*5+3)*TAU}));
+function snowfall(time,layer){for(let p of snow){if(p.layer!==layer)continue;let y=((p.y+time*(.016+layer*.022+p.speed*.015))%1+1)%1*R,x=(p.x*C+Math.sin(time*.55+p.phase)*(1.3+layer*1.2)+time*(.16+layer*.13))%C;let tw=.64+.36*Math.sin(time*(1.6+p.speed*3)+p.phase);let c=layer===0?'.':layer===1?'+':'*';put(x,y,layer===0?-99:layer===1?-30:100,c,layer===0?'#587895':layer===1?'#aac9e3':'#effaff',layer===2?5:layer===1?1.8:0,(layer===0?.34:layer===1?.59:.87)*tw);}}
+function greeting(t,fade){let s='2026 MERRY CHRISTMAS',length=Math.floor(clamp((t-12.6)/3)*s.length);if(length<=0)return;let start=Math.floor((C-s.length*2+1)/2), row=R-3;for(let i=0;i<length;i++)if(s[i]!==' ')put(start+i*2,row,300,s[i],'#ffdb73',8,fade);if(length<s.length&&Math.floor(t*3)%2)put(start+length*2,row,300,'_','#ffe9a2',5,fade);}
+// Opening gift: true 3D box, drawn exclusively using glyph cells.
+function openingGift(global,scale=1,alpha=1){
+ const centerY=R*.49, a=-.47+.07*Math.sin(global*1.25), size=Math.min(1.25,C/55,R/48)*scale, w=11,h=7,d=8;
+ const boxPoint=(x,y,z,face,band,char)=>{
+  let X=x*Math.cos(a)-z*Math.sin(a),Z=x*Math.sin(a)+z*Math.cos(a),l=face===4?1.1:face<2?.87:.61;
+  let col=band?rgb(255,215*l+22,122*l+17):rgb(218*l,44*l,66*l);
+  put(cx+X*size*1.7,centerY-y*size+Z*size*.4,Z,char,col,band?6:2.6,alpha);
+ };
+ for(let x=-w/2;x<=w/2;x+=.25)for(let y=-h/2;y<=h/2;y+=.25)for(let side of [-1,1]){
+  const band=Math.abs(x)<.77||Math.abs(y-h*.29)<.20;boxPoint(x,y,side*d/2,side===1?0:1,band,band?'|':'#');
+ }
+ for(let z=-d/2;z<=d/2;z+=.25){for(let y=-h/2;y<=h/2;y+=.25)for(let side of [-1,1]){
+  const band=Math.abs(z)<.77||Math.abs(y-h*.29)<.20;boxPoint(side*w/2,y,z,side===1?2:3,band,band?'|':'#');
+ }for(let x=-w/2;x<=w/2;x+=.25){let band=Math.abs(x)<.77||Math.abs(z)<.77;boxPoint(x,h/2,z,4,band,band?'=':'+');}}
+ for(let q=0;q<TAU;q+=.09)for(let side of [-1,1])boxPoint(side*(1.4+1.4*Math.cos(q)),h/2+.35+1.95*Math.abs(Math.sin(q)),.1,4,true,'@');
+ boxPoint(0,h/2+.45,.2,4,true,'*');
+ if(scale>.99&&alpha>.2){let text='CLICK TO OPEN',row=Math.round(centerY+8*size+2),left=Math.round(cx-(text.length-1)/2);for(let i=0;i<text.length;i++)if(text[i]!==' ')put(left+i,row,101,text[i],'#d1ba87',2,alpha*(.55+.16*Math.sin(global*2.2)));}
+}
+const path=[
+ [[.50,.49],[.30,.48],[.11,.21],[.23,.16]],
+ [[.23,.16],[.36,.06],[.82,.08],[.83,.31]],
+ [[.83,.31],[.94,.61],[.31,.72],[.31,.43]],
+ [[.31,.43],[.31,.20],[.69,.24],[.71,.48]],
+ [[.71,.48],[.73,.67],[.55,.64],[.50,0]]
+];
+function flightPoint(t){
+ let u=clamp(t/(FLIGHT-.17))*path.length,k=Math.min(path.length-1,Math.floor(u)),v=u-k,a=path[k],m=1-v;
+ const coord=(j)=>m*m*m*a[0][j]+3*m*m*v*a[1][j]+3*m*v*v*a[2][j]+v*v*v*(k===path.length-1&&j===1?(base+6.6*S)/R:a[3][j]);
+ return [coord(0)*(C-1),coord(1)*R];
+}
+function sparkle(elapsed,global){
+ if(elapsed<.17){openingGift(global,1-ease(elapsed/.17)*.88,1-ease(elapsed/.17));}
+ let t=Math.max(0,elapsed-.17),[x,y]=flightPoint(t);
+ for(let i=48;i>0;i--){let u=t-i*.012;if(u<0)continue;let [xx,yy]=flightPoint(u),f=1-i/49;
+ put(xx,yy,180,i%5===0?'*':'.',i<14?'#fff7d4':'#eec578',3+8*f,f*.9);
+ if(i%3===0){let a=hash(i+Math.floor(global*20))*TAU;put(xx+Math.cos(a)*2*f,yy+Math.sin(a)*f,179,'.','#f8e6b1',5,f*.55);}
+ }
+ put(x,y,220,'*','#fffef3',25,1);
+ for(let [dx,dy,c] of [[-1,0,'-'],[1,0,'-'],[0,-1,'|'],[0,1,'|'],[-2,0,'.'],[2,0,'.'],[-1,-1,'.'],[1,1,'.'],[-1,1,'.'],[1,-1,'.']])put(x+dx,y+dy,219,c,'#ffeabc',12,.95);
+}
+function landing(elapsed){const k=ease(elapsed/.34);if(k>=1)return;let p=project(0,-6.6,0),r=1+k*8;for(let i=0;i<22;i++){let a=i/22*TAU;put(p[0]+Math.cos(a)*r*1.7,p[1]+Math.sin(a)*r*.6,190,i%2?'*':'.','#fff0b0',9,(1-k)*.85);}put(p[0],p[1],191,'*','#fffdf3',18,1-k);}
+function render(elapsed,global){
+ rot=global*.37;grid.fill(null);depth.fill(-Infinity);
+ snowfall(global,0);snowfall(global,1);
+ if(elapsed===null){openingGift(global);}
+ else if(elapsed<FLIGHT){sparkle(elapsed,global);}
+ else{
+ let seconds=elapsed-FLIGHT,t=seconds<=GROW_DURATION?.6+seconds*RATE:BUILD_END+seconds-GROW_DURATION;
+ let fade=1;
+ floorDraw(t);trunk(t,fade);treeDraw(t,fade);decor(t,fade);star(t,fade);giftDraw(t,fade);greeting(t,fade);landing(seconds);
+ }
+ snowfall(global,2);
+ ctx.clearRect(0,0,W,H);for(let i=0;i<grid.length;i++){let p=grid[i];if(!p)continue;let x=ox+(i%C+.5)*cw,y=oy+(Math.floor(i/C)+.5)*ch;ctx.globalAlpha=p.alpha;ctx.fillStyle=p.col;ctx.shadowColor=p.col;ctx.shadowBlur=p.glow*ch/11;ctx.fillText(p.c,x,y);}ctx.globalAlpha=1;ctx.shadowBlur=0;
+}
+const origin=performance.now();let startedAt=null,paused=false,pausedAt=0,manual=new URLSearchParams(location.search).get('t');
+const toggle=document.querySelector('#toggle');
+const bgm=document.querySelector('#bgm'), sound=document.querySelector('#sound'),volume=document.querySelector('#volume');
+let volumeTarget=Number(volume.value)/100,fadeId=0;
+bgm.volume=volumeTarget;
+function setMusicState(){
+ sound.textContent=bgm.muted?'×♪':'♪';
+ sound.setAttribute('aria-pressed',String(bgm.muted));
+ sound.setAttribute('aria-label',bgm.muted?'Unmute music':'Mute music');
+}
+function playMusic(fadeIn=false){
+ if(fadeIn){bgm.volume=0;cancelAnimationFrame(fadeId);}
+ // play()는 클릭 이벤트 안에서 직접 호출해 브라우저 자동재생 제한을 피합니다.
+ bgm.play().then(()=>{
+  sound.title='음악 음소거';
+  if(fadeIn){const beginAt=performance.now();function fadeStep(now){
+   const p=Math.min(1,(now-beginAt)/1200);bgm.volume=volumeTarget*p;
+   if(p<1)fadeId=requestAnimationFrame(fadeStep);
+  }fadeId=requestAnimationFrame(fadeStep);}
+ }).catch(()=>{bgm.volume=volumeTarget;sound.title='music.mp3 파일을 HTML과 같은 폴더에 넣어 주세요.';});
+}
+sound.onclick=()=>{bgm.muted=!bgm.muted;setMusicState();if(!bgm.muted&&!paused&&startedAt!==null&&bgm.paused)playMusic();};
+volume.oninput=()=>{cancelAnimationFrame(fadeId);volumeTarget=Number(volume.value)/100;bgm.volume=volumeTarget;};
+
+function ui(active){openGift.hidden=active;nav.hidden=!active;}
+function reset(){cancelAnimationFrame(fadeId);bgm.pause();try{bgm.currentTime=0}catch(e){}manual=null;startedAt=null;paused=false;toggle.textContent='Ⅱ';toggle.setAttribute('aria-label','Pause animation');ui(false);}
+function begin(){playMusic(true);manual=null;startedAt=performance.now();paused=false;toggle.textContent='Ⅱ';toggle.setAttribute('aria-label','Pause animation');ui(true);}
+openGift.onclick=begin;
+toggle.onclick=()=>{if(manual!==null){manual=null;startedAt=performance.now();return;}if(startedAt===null)return;paused=!paused;if(paused){bgm.pause();pausedAt=performance.now();toggle.textContent='▶';toggle.setAttribute('aria-label','Resume animation')}else{playMusic();startedAt+=performance.now()-pausedAt;toggle.textContent='Ⅱ';toggle.setAttribute('aria-label','Pause animation')}};
+document.querySelector('#restart').onclick=reset;
+if(manual!==null)ui(true);
+function frame(now){if(!paused){let global=(now-origin)/1000,elapsed=manual!==null?Math.max(0,+manual):startedAt===null?null:(now-startedAt)/1000;if(manual!==null)global=+manual;render(elapsed,global);}requestAnimationFrame(frame);}
+requestAnimationFrame(frame);
+</script></body></html>
