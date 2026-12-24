@@ -16,7 +16,7 @@ window.addEventListener('resize',resize);resize();
 function put(x,y,z,c,col,glow=0,alpha=1){x=Math.round(x);y=Math.round(y);if(x<0||x>=C||y<0||y>=R||alpha<=0)return;let i=y*C+x;if(z<depth[i])return;depth[i]=z;grid[i]={c,col,glow,alpha};}
 let rot=0;
 function project(x,y,z){return [cx+x*S*1.53,base-y*S+z*S*.235,z]}
-function world(x,y,z){let a=rot;return [x*Math.cos(a)-z*Maath.sin(a),y,x*Math.sin(a)+z*Math.cos(a)];}
+function world(x,y,z){let a=rot;return [x*Math.cos(a)-z*Math.sin(a),y,x*Math.sin(a)+z*Math.cos(a)];}
 function dot(x,y,z,c,col,glow=0,alpha=1){const p=project(x,y,z);put(p[0],p[1],p[2],c,col,glow,alpha)}
 const green=[[5,42,24],[7,86,42],[17,139,61],[45,184,75],[104,224,110],[183,247,152]];
 function shade(light){const k=clamp(light)*5,i=Math.min(4,Math.floor(k)),t=k-i;return rgb(...green[i].map((v,j)=>mix(v,green[i+1][j],t)))}
