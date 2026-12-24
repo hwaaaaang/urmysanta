@@ -3,8 +3,8 @@
 <style>
 *{box-sizing:border-box}html,body{height:100%;margin:0;background:#020711;color:#a1bad2;overflow:hidden}body{font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}main{width:100%;height:100%;display:grid;place-items:center;position:relative;isolation:isolate;background:radial-gradient(ellipse at 49% 55%,#081e22 0%,#040e1b 38%,#020711 75%)}canvas{display:block;width:100%;height:100%;position:absolute;inset:0}main:after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0px,transparent 3px,#00000015 4px);z-index:1}
 [hidden]{display:none!important}#openGift{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);background:transparent;border:0;border-radius:12px;padding:0;touch-action:manipulation}#openGift:hover{background:transparent;border:0}#openGift:focus-visible{outline:1px dashed #fce0a0;outline-offset:5px}#volume{width:66px;accent-color:#d3b974;cursor:pointer}#sound[aria-pressed="true"]{color:#566a81}nav{align-items:center;position:absolute;z-index:2;bottom:max(14px,env(safe-area-inset-bottom));right:18px;display:flex;gap:8px}button{background:#030d19a0;color:#89a3b8;border:1px solid #21384a;border-radius:4px;padding:7px 10px;font:12px inherit;font-family:inherit;cursor:pointer}button:hover,button:focus-visible{color:#f5e5a7;border-color:#bca66b}button:focus-visible{outline:2px solid #cbb875;outline-offset:2px} @media(max-width:550px){nav{right:10px;bottom:max(9px,env(safe-area-inset-bottom))}button{padding:6px 8px;font-size:11px}}
-</style></head><body><main aria-label="회전하는 ASCII 크리스마스 트리와 눈"><canvas id="scene" role="img" aria-label="2026 MERRY CHRISTMAS"></canvas><button id="openGift" aria-label="크리스마스 선물 열기"></button><!-- 같은 폴더에 재생 권한이 있는 music.mp3 파일을 넣으세요. -->
 nav{display: none !important;}
+</style></head><body><main aria-label="회전하는 ASCII 크리스마스 트리와 눈"><canvas id="scene" role="img" aria-label="2026 MERRY CHRISTMAS"></canvas><button id="openGift" aria-label="크리스마스 선물 열기"></button><!-- 같은 폴더에 재생 권한이 있는 music.mp3 파일을 넣으세요. -->
 <audio id="bgm" src="./music.mp3" preload="none" loop></audio><nav hidden aria-label="Animation controls"><button id="sound" aria-label="Mute music" aria-pressed="false" title="음악 음소거">♪</button><input id="volume" aria-label="음악 볼륨" title="음악 볼륨" type="range" min="0" max="100" value="100"><button id="toggle" aria-label="Pause animation">Ⅱ</button><button id="restart" aria-label="Replay animation">↻</button></nav></main>
 <script>
 'use strict';
@@ -16,7 +16,7 @@ window.addEventListener('resize',resize);resize();
 function put(x,y,z,c,col,glow=0,alpha=1){x=Math.round(x);y=Math.round(y);if(x<0||x>=C||y<0||y>=R||alpha<=0)return;let i=y*C+x;if(z<depth[i])return;depth[i]=z;grid[i]={c,col,glow,alpha};}
 let rot=0;
 function project(x,y,z){return [cx+x*S*1.53,base-y*S+z*S*.235,z]}
-function world(x,y,z){let a=rot;return [x*Math.cos(a)-z*Math.sin(a),y,x*Math.sin(a)+z*Math.cos(a)];}
+function world(x,y,z){let a=rot;return [x*Math.cos(a)-z*Maath.sin(a),y,x*Math.sin(a)+z*Math.cos(a)];}
 function dot(x,y,z,c,col,glow=0,alpha=1){const p=project(x,y,z);put(p[0],p[1],p[2],c,col,glow,alpha)}
 const green=[[5,42,24],[7,86,42],[17,139,61],[45,184,75],[104,224,110],[183,247,152]];
 function shade(light){const k=clamp(light)*5,i=Math.min(4,Math.floor(k)),t=k-i;return rgb(...green[i].map((v,j)=>mix(v,green[i+1][j],t)))}
