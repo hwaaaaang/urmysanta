@@ -9,7 +9,7 @@ nav{display: none !important;}
 <script>
 'use strict';
 const canvas=document.querySelector('#scene'),ctx=canvas.getContext('2d',{alpha:true}),openGift=document.querySelector('#openGift'),nav=document.querySelector('nav');
-const TAU=2*Math.PI, FLIGHT=2.65, RATE=1.5, BUILD_END=15.6, GROW_DURATION=(BUILD_END-.6)/RATE, WORD='0', clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)), mix=(a,b,t)=>a+(b-a)*t, ease=t=>{t=clamp(t);return t*t*(3-2*t)}, hash=(n)=>{const v=Math.sin(n*127.1+311.7)*43758.5453123;return v-Math.floor(v)}, rgb=(r,g,b)=>'rgb('+Math.round(r)+','+Math.round(g)+','+Math.round(b)+')';
+const TAU=2*Math.PI, FLIGHT=2.65, RATE=1.5, BUILD_END=15.6, GROW_DURATION=(BUILD_END-.6)/RATE, WORD='01', clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)), mix=(a,b,t)=>a+(b-a)*t, ease=t=>{t=clamp(t);return t*t*(3-2*t)}, hash=(n)=>{const v=Math.sin(n*127.1+311.7)*43758.5453123;return v-Math.floor(v)}, rgb=(r,g,b)=>'rgb('+Math.round(r)+','+Math.round(g)+','+Math.round(b)+')';
 let W,H,C,R,cw,ch,ox,oy,cx,base,S,DPR,grid,depth, mobile;
 function resize(){DPR=Math.min(devicePixelRatio||1,2); W=canvas.clientWidth;H=canvas.clientHeight;canvas.width=Math.round(W*DPR);canvas.height=Math.round(H*DPR);ctx.setTransform(DPR,0,0,DPR,0,0);mobile=W/H<.85;ch=Math.max(5.2,Math.min(H/61,W/(mobile?50:83)/.60));cw=ch*.60;C=Math.floor(W/cw);R=Math.floor(H/ch);ox=(W-C*cw)/2;oy=(H-R*ch)/2;cx=(C-1)/2;base=R*.735;S=Math.min(1.03,(R*.60)/39,(C*.83)/64);grid=new Array(C*R);depth=new Float32Array(C*R);ctx.font='bold '+(ch*.96)+'px ui-monospace, SFMono-Regular, Consolas, Liberation Mono, monospace';ctx.textAlign='center';ctx.textBaseline='middle';openGift.style.width=Math.min(W*.82,cw*39)+'px';openGift.style.height=Math.min(H*.62,ch*22)+'px';}
 window.addEventListener('resize',resize);resize();
